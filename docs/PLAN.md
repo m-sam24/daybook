@@ -50,7 +50,7 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
 │  web/        │     │  mobile/     │
 │  Next.js     │     │  Expo (RN)   │──── SQLite (offline cache)
 └──────┬───────┘     └──────┬───────┘
-       │   packages/shared (types, API client, validation)
+       │  (har app ke apne packages + OpenAPI se generated types)
        └─────────┬──────────┘
                  │ HTTPS (REST / JSON)
          ┌───────▼────────┐
@@ -73,7 +73,7 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
 
 1. **Ek hi backend, ek hi main DB.** Web aur mobile dono same API use karenge. Data sync ka jhanjhat nahi.
 2. **"Alag DB" ka matlab:** Postgres (main data), Redis (jobs), pgvector (AI embeddings), SQLite (mobile offline).
-3. **Monorepo:** saari directories alag, lekin ek repo mein. `packages/shared` se code duplicate nahi hoga.
+3. **Ek repo, independent apps:** `backend/`, `web/`, `mobile/` ek hi git repo mein, lekin har ek ke **apne alag packages** (`pyproject.toml` / `package.json`). Root pe koi workspace nahi, isliye maintain karna aasaan. Web/mobile ke API types backend ke OpenAPI se auto-generate honge, taaki mismatch na ho.
 4. **AI-ready from day 1:** business logic clean service functions mein (baad mein yahi AI "tools" banenge), notes ke saath embedding column.
 
 ---
@@ -102,12 +102,11 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
 
 ```
 daybook/
-├── backend/          # Flask app, worker, migrations
-├── web/              # Next.js dashboard
-├── mobile/           # Expo app (Android + iOS)
-├── packages/
-│   └── shared/       # Shared TS types, API client, validation
+├── backend/          # Flask app, worker, migrations   (apna pyproject.toml)
+├── web/              # Next.js dashboard               (apna package.json)
+├── mobile/           # Expo app (Android + iOS)        (apna package.json)
 ├── infra/            # docker-compose, deploy configs
+├── Makefile          # Shortcuts: make up / dev-backend / dev-web / dev-mobile
 └── docs/
     ├── PLAN.md       # Ye file (master plan)
     └── phases/       # Har phase ka detailed plan
@@ -142,7 +141,7 @@ Har phase ka detailed plan alag banega. Order dependency ke hisaab se hai.
 
 | # | Phase | Goal (done kab maana jayega) | Depends on | Detail plan |
 |---|---|---|---|---|
-| 0 | **Foundation setup** | Monorepo, Docker (Postgres + Redis), lint/format, env config, `docker compose up` se sab chal jaye | – | [phase-00-foundation.md](phases/phase-00-foundation.md) ✅ planned |
+| 0 | **Foundation setup** | Independent apps setup, Docker (Postgres + Redis), lint/format, env config, `docker compose up` se sab chal jaye | – | [phase-00-foundation.md](phases/phase-00-foundation.md) ✅ planned |
 | 1 | **Backend core** | Auth + users, contacts, record types, records ka CRUD API, DB migrations, tests | 0 | `phases/phase-01-backend-core.md` |
 | 2 | **Reminder engine** | Rules → reminders generate, recurring records, scheduler worker, notification log | 1 | `phases/phase-02-reminder-engine.md` |
 | 3 | **Web dashboard** | Today / Upcoming / Overdue view, contact card, record add/edit, calendar view | 1 | `phases/phase-03-web-dashboard.md` |
@@ -185,7 +184,7 @@ Abhi se dhyan rakhna: clean service layer, `notes.embedding` column, user-scoped
 ## 10. Open Decisions
 
 - [x] Backend: **Flask** (Python). Decided 2026-12-14
-- [x] Package manager: **npm** (workspaces). Decided 2026-12-14
+- [x] Package manager: **npm**, har app ke **alag packages** (no workspaces). Decided 2026-12-15
 - [ ] Auth: phone OTP, email, ya Google login?
 - [ ] App ka final naam (abhi "Daybook" working name hai)
 - [ ] Hosting: AWS / GCP / Railway / Render?

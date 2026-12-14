@@ -10,10 +10,9 @@ Personal + professional day dashboard: aaj ke saare reminders (kaam, important, 
 
 | Folder | What |
 |---|---|
-| `backend/` | API, worker, DB migrations |
-| `web/` | Web dashboard |
-| `mobile/` | Mobile app |
-| `packages/shared/` | Shared types + API client |
+| `backend/` | API, worker, DB migrations (own `pyproject.toml`) |
+| `web/` | Web dashboard (own `package.json`) |
+| `mobile/` | Mobile app (own `package.json`) |
 | `infra/` | Docker / deploy |
 | `docs/` | Plans and architecture |
 

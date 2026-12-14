@@ -12,23 +12,23 @@ Ek aisa base jisme:
 - `docker compose up` se **Postgres + Redis** chal jaye
 - **Backend** (Flask) start ho aur `/health` pe DB + Redis dono "ok" bataye
 - **Web** (Next.js) aur **Mobile** (Expo) ka blank app chale aur backend ka `/health` call kar sake
-- `packages/shared` se dono apps ek hi API client / types use karein
+- **Har app independent:** `backend/`, `web/`, `mobile/` ke apne alag packages (`pyproject.toml` / `package.json`, apna `node_modules`). Ek app ka upgrade dusre ko na tode
 - Lint, format, tests aur CI shuru se set ho
 
 Is phase mein **koi business feature nahi** banega (no users, no reminders). Sirf base.
 
 ---
 
-## Machine pe abhi kya hai (checked 2026-12-11)
+## Machine setup (checked 2026-12-15)
 
-| Tool | Status | Action |
-|---|---|---|
-| git 2.39 | ✅ | – |
-| Node 24.3 / npm 11 | ✅ | Package manager **npm** hi rahega (workspaces ke saath) |
-| Python 3.9.6 | ⚠️ purana | **uv** install karke Python 3.12 lenge (system Python ko chhedenge nahi) |
-| Docker | ❌ | **OrbStack** ya Docker Desktop install karna hoga |
-| Homebrew | ✅ | Upar wale tools isse install honge |
-| Postgres / Redis | ❌ | Local install nahi chahiye, Docker mein chalenge |
+| Tool | Status |
+|---|---|
+| git 2.39 | ✅ |
+| Node 24.3 / npm 11 | ✅ Package manager **npm** (har app ka alag) |
+| Python 3.12 (via **uv**) | ✅ System ka Python 3.9 nahi chheda |
+| Docker 29 + Compose v5 (via **OrbStack**) | ✅ |
+| Postgres / Redis | Local install nahi chahiye, Docker mein chalenge |
+| GitHub | ✅ github.com/m-sam24/daybook (public) |
 
 ---
 
@@ -36,21 +36,25 @@ Is phase mein **koi business feature nahi** banega (no users, no reminders). Sir
 
 Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo neeche likha hai.
 
-### 0.1 Prerequisites install
-- [ ] Docker: `brew install --cask orbstack` (halka aur fast) ya Docker Desktop
-- [ ] uv: `brew install uv`, phir `uv python install 3.12`
+### 0.1 Prerequisites install ✅
+- [x] Docker via **OrbStack**
+- [x] **uv** + Python 3.12
 - [ ] Mobile testing: phone pe **Expo Go** app, ya Xcode iOS Simulator / Android Studio emulator
 
-**Done:** `docker info` aur `uv --version` dono chal rahe hon.
+### 0.2 Repo setup (independent apps)
+- [x] `git init`, `.gitignore`, GitHub remote
+- [ ] `.editorconfig`, `.nvmrc` (Node 24), `.python-version` (3.12)
+- [ ] **Root pe koi `package.json` nahi.** Har app apne folder mein self-contained:
+  ```
+  backend/   → pyproject.toml + uv.lock   (apna .venv)
+  web/       → package.json + package-lock.json   (apna node_modules)
+  mobile/    → package.json + package-lock.json   (apna node_modules)
+  ```
+- [ ] Root `Makefile` sirf shortcut ke liye (andar har folder mein jaake command chalata hai): `make up`, `make dev-backend`, `make dev-web`, `make dev-mobile`, `make test`, `make lint`
 
-### 0.2 Repo + monorepo setup
-- [ ] `git init`, `.gitignore` (node, python, env, OS files), `.editorconfig`
-- [ ] Root `package.json` with **npm workspaces** (`"workspaces": ["web", "mobile", "packages/*"]`)
-- [ ] Turborepo (`turbo.json`) for `dev`, `build`, `lint`, `test` across JS packages
-- [ ] `.nvmrc` (Node 24), `.python-version` (3.12)
-- [ ] Root `Makefile` with short commands: `make up`, `make dev`, `make test`, `make lint`
+**Kyun alag?** Har app apni speed se upgrade ho sakta hai (Expo ka React version Next.js se alag ho sakta hai), install/debug simple, aur kisi ek folder ko alag repo mein nikalna bhi aasaan.
 
-**Done:** `npm install` root se chal jaye, first commit ho jaye.
+**Done:** `cd web && npm install` aur `cd mobile && npm install` dono alag-alag chal jayein.
 
 ### 0.3 Infra: Docker Compose
 - [ ] `infra/docker-compose.yml`:
@@ -97,12 +101,16 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 
 **Done:** `make dev-backend` → http://localhost:8000/docs pe Swagger khule, `/health` mein `db: ok, redis: ok`, `pytest` pass.
 
-### 0.5 Shared package
-- [ ] `packages/shared` (TypeScript): API base URL config, `fetch` wrapper, `getHealth()`
-- [ ] **OpenAPI se types auto-generate** (`openapi-typescript`) taaki backend aur frontend ke types kabhi mismatch na hon
-- [ ] Script: `npm run gen:api` → backend ka `/openapi.json` padh ke types bana de
+### 0.5 API types (har app mein alag, backend se auto-generate)
+- [ ] Koi shared package nahi. Web aur mobile dono mein apna `src/api/` folder:
+  - `schema.d.ts`: backend ke `/openapi.json` se **auto-generated** types (`openapi-typescript`)
+  - `client.ts`: chhota `fetch` wrapper (base URL env se, token header)
+- [ ] Dono apps mein script: `npm run gen:api` (backend chalu ho to latest types kheench le)
+- [ ] Generated file commit hogi, taaki backend band ho tab bhi app build ho
 
-**Done:** web aur mobile dono `import { getHealth } from "@daybook/shared"` kar sakein.
+**Kyun aise?** Types ka "source of truth" backend hai, isliye web aur mobile mein mismatch nahi hoga, aur dono apps phir bhi poori tarah independent rahenge.
+
+**Done:** web aur mobile dono mein `npm run gen:api` se `getHealth()` typed ho.
 
 ### 0.6 Web skeleton (Next.js)
 - [ ] `create-next-app` (App Router, TypeScript, Tailwind, ESLint) in `web/`
@@ -110,28 +118,30 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 - [ ] Ek page `/` jo backend health dikhaye (green/red status)
 - [ ] `.env.local.example` with `NEXT_PUBLIC_API_URL`
 
-**Done:** `npm run dev -w web` → http://localhost:3000 pe "Backend: OK" dikhe.
+**Done:** `cd web && npm run dev` (ya `make dev-web`) → http://localhost:3000 pe "Backend: OK" dikhe.
 
 ### 0.7 Mobile skeleton (Expo)
-- [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`
-- [ ] Monorepo ke saath Metro bundler config (shared package resolve ho)
+- [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`, default Metro config (koi monorepo jugaad nahi)
 - [ ] Ek screen jo backend health dikhaye
 - [ ] Note: phone pe `localhost` nahi chalega, laptop ka LAN IP use karna hai (env se)
 
 **Done:** Expo Go / simulator mein app khule aur "Backend: OK" dikhe.
 
 ### 0.8 Code quality
-- [ ] Prettier + ESLint (JS side), ruff (Python side): root se ek command
-- [ ] **pre-commit hooks** (husky + lint-staged, aur ruff) taaki kharab code commit na ho
+- [ ] Har app ka apna lint config: web/mobile mein ESLint + Prettier, backend mein ruff
+- [ ] **pre-commit** framework (root pe ek `.pre-commit-config.yaml`, `uv tool install pre-commit`): har folder ke liye uska apna linter chalaye. Root pe `package.json` ki zarurat nahi
 - [ ] Commit message convention: Conventional Commits (`feat:`, `fix:`, `chore:`)
 
 **Done:** galat formatted file commit karne pe hook use rok de / fix kar de.
 
 ### 0.9 CI (GitHub Actions)
-- [ ] Workflow: backend (ruff, mypy, pytest with Postgres + Redis service containers), JS (lint, typecheck, build)
-- [ ] PR pe automatically chale
+- [ ] **Alag workflow har app ka**, `paths:` filter ke saath (sirf web badla to sirf web ka CI chale):
+  - `backend.yml`: ruff, mypy, pytest (Postgres + Redis service containers)
+  - `web.yml`: lint, typecheck, build
+  - `mobile.yml`: lint, typecheck
+- [ ] Push aur PR pe automatically chale
 
-**Done:** GitHub pe push karte hi CI green ho. (GitHub repo banana hai ya nahi, ye user decide karega.)
+**Done:** GitHub pe push karte hi CI green ho.
 
 ### 0.10 Docs
 - [ ] README mein "Getting started": prerequisites → `make up` → `make dev`
@@ -143,7 +153,7 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 
 ## Phase 0 complete kab maana jayega
 
-1. Fresh clone → `make up && make dev` → backend, web, mobile teeno chal jayein
+1. Fresh clone → `make up`, phir `make dev-backend` / `make dev-web` / `make dev-mobile` → teeno chal jayein
 2. Web aur mobile dono pe "Backend: OK" (DB + Redis connected)
 3. `make test` aur `make lint` pass
 4. CI green (agar GitHub repo bana)
@@ -162,9 +172,9 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 ## Decide karna hai (Phase 0 shuru karne se pehle)
 
 - [x] Backend: **Flask**. Decided 2026-12-14
-- [ ] **Docker: OrbStack ya Docker Desktop?** (recommendation: OrbStack, Mac pe halka)
-- [ ] **GitHub repo** abhi banana hai ya baad mein? (CI ke liye chahiye)
-- [x] Package manager: **npm** (workspaces). Decided 2026-12-14
+- [x] Docker: **OrbStack**. Installed 2026-12-15
+- [x] GitHub repo: **public**, m-sam24/daybook. 2026-12-15
+- [x] Package manager: **npm**, **har app ke alag packages** (no workspaces). Decided 2026-12-15
 
 ---
 
@@ -172,9 +182,9 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 
 | Task | Approx |
 |---|---|
-| 0.1 Prerequisites | 30 min (mostly downloads) |
+| 0.1 Prerequisites | ✅ done |
 | 0.2–0.3 Repo + infra | 1 hr |
 | 0.4 Backend | 2 hr |
-| 0.5–0.7 Shared, web, mobile | 2–3 hr |
+| 0.5–0.7 API types, web, mobile | 2–3 hr |
 | 0.8–0.10 Quality, CI, docs | 1–2 hr |
 | **Total** | **~1 din** |
