@@ -54,7 +54,7 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
        └─────────┬──────────┘
                  │ HTTPS (REST / JSON)
          ┌───────▼────────┐
-         │  backend/ API  │  FastAPI
+         │  backend/ API  │  Flask
          └───┬───────┬────┘
              │       │
    ┌─────────▼─┐   ┌─▼─────────┐      ┌─────────────────┐
@@ -82,8 +82,9 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
 
 | Layer | Choice | Status |
 |---|---|---|
-| Backend | Python **FastAPI** | ⚠️ Confirm karna hai (alternative: NestJS/TypeScript) |
-| ORM / migrations | SQLAlchemy + Alembic | Proposed |
+| Backend | Python **Flask 3** (app factory + blueprints) | ✅ Decided 2026-12-14 |
+| API docs + validation | **flask-smorest** (OpenAPI/Swagger + marshmallow schemas) | Proposed |
+| ORM / migrations | SQLAlchemy 2 (Flask-SQLAlchemy) + Alembic (Flask-Migrate) | Proposed |
 | Main DB | PostgreSQL 16 + pgvector | Proposed |
 | Queue / cache | Redis | Proposed |
 | Worker / scheduler | Celery (ya ARQ) | Proposed |
@@ -101,7 +102,7 @@ Har profession ke liye alag code **nahi** likhenge. Sab kuch 3 building blocks p
 
 ```
 daybook/
-├── backend/          # FastAPI app, worker, migrations
+├── backend/          # Flask app, worker, migrations
 ├── web/              # Next.js dashboard
 ├── mobile/           # Expo app (Android + iOS)
 ├── packages/
@@ -183,7 +184,8 @@ Abhi se dhyan rakhna: clean service layer, `notes.embedding` column, user-scoped
 
 ## 10. Open Decisions
 
-- [ ] Backend: FastAPI (Python) ya NestJS (TypeScript)?
+- [x] Backend: **Flask** (Python). Decided 2026-12-14
+- [x] Package manager: **npm** (workspaces). Decided 2026-12-14
 - [ ] Auth: phone OTP, email, ya Google login?
 - [ ] App ka final naam (abhi "Daybook" working name hai)
 - [ ] Hosting: AWS / GCP / Railway / Render?

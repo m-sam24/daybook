@@ -2,7 +2,7 @@
 
 > Status: **Planned** (2026-12-11)
 > Master plan: [../PLAN.md](../PLAN.md)
-> Assumption: backend **FastAPI (Python)**. Agar NestJS choose kiya to sirf task 0.4 badlega.
+> Decided: backend **Flask (Python)**, package manager **npm** (2026-12-14)
 
 ---
 
@@ -10,7 +10,7 @@
 
 Ek aisa base jisme:
 - `docker compose up` se **Postgres + Redis** chal jaye
-- **Backend** (FastAPI) start ho aur `/health` pe DB + Redis dono "ok" bataye
+- **Backend** (Flask) start ho aur `/health` pe DB + Redis dono "ok" bataye
 - **Web** (Next.js) aur **Mobile** (Expo) ka blank app chale aur backend ka `/health` call kar sake
 - `packages/shared` se dono apps ek hi API client / types use karein
 - Lint, format, tests aur CI shuru se set ho
@@ -62,31 +62,40 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 
 **Done:** `make up` → dono containers `healthy`, `psql` se connect karke `\dx` mein `vector` dikhe.
 
-### 0.4 Backend skeleton (FastAPI)
+### 0.4 Backend skeleton (Flask)
 - [ ] `backend/` mein uv project (`pyproject.toml`), Python 3.12
-- [ ] Dependencies: fastapi, uvicorn, pydantic-settings, sqlalchemy 2 (async), asyncpg, alembic, redis
+- [ ] Dependencies:
+  - **Flask 3**: web framework
+  - **flask-smorest**: Swagger docs (`/docs`) + `openapi.json` + request/response validation (marshmallow). Isi se web/mobile ke TypeScript types banenge
+  - **Flask-SQLAlchemy** (SQLAlchemy 2) + **psycopg** (Postgres driver)
+  - **Flask-Migrate** (Alembic): DB migrations
+  - **Flask-CORS**, **python-dotenv**, **redis**
+  - **gunicorn**: production server (baad mein deploy ke liye)
+- [ ] **App factory pattern** (`create_app()`) + **Blueprints** (har feature ka alag blueprint)
 - [ ] Folder layout (Phase 1 se features isme aayenge):
   ```
   backend/
   ├── app/
-  │   ├── main.py          # FastAPI app, routers mount
-  │   ├── core/            # config (env), logging, security (baad mein)
-  │   ├── db/              # engine, session, base model
-  │   ├── api/             # routers (abhi sirf health)
+  │   ├── __init__.py      # create_app(): config, extensions, blueprints register
+  │   ├── config.py        # env se settings (dev / test / prod)
+  │   ├── extensions.py    # db, migrate, cors, api (smorest) objects
+  │   ├── api/             # blueprints (abhi sirf health)
   │   ├── services/        # business logic (baad mein AI tools yahin se banenge)
   │   ├── models/          # SQLAlchemy models
-  │   ├── schemas/         # Pydantic request/response
-  │   └── workers/         # scheduler / jobs (Phase 2)
-  ├── alembic/             # migrations
-  └── tests/
+  │   ├── schemas/         # marshmallow request/response schemas
+  │   └── workers/         # Celery tasks / scheduler (Phase 2)
+  ├── migrations/          # Flask-Migrate (Alembic)
+  ├── tests/
+  └── wsgi.py              # gunicorn entry point
   ```
 - [ ] `GET /health` → `{ status, db, redis, version }`
-- [ ] Alembic init + ek empty baseline migration
+- [ ] `flask db init` + ek empty baseline migration
 - [ ] CORS config (web localhost ke liye)
-- [ ] Tooling: **ruff** (lint + format), **mypy** (types), **pytest** + httpx
+- [ ] Port **8000** (Mac pe 5000 pe AirPlay Receiver chalta hai, isliye Flask ka default port avoid karenge)
+- [ ] Tooling: **ruff** (lint + format), **mypy** (types), **pytest** (Flask test client)
 - [ ] Ek test: `/health` 200 return kare
 
-**Done:** `make dev-backend` → http://localhost:8000/docs khule, `/health` mein `db: ok, redis: ok`, `pytest` pass.
+**Done:** `make dev-backend` → http://localhost:8000/docs pe Swagger khule, `/health` mein `db: ok, redis: ok`, `pytest` pass.
 
 ### 0.5 Shared package
 - [ ] `packages/shared` (TypeScript): API base URL config, `fetch` wrapper, `getHealth()`
@@ -152,7 +161,7 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 
 ## Decide karna hai (Phase 0 shuru karne se pehle)
 
-- [ ] **Backend: FastAPI ya NestJS?** (plan FastAPI maan ke likha hai)
+- [x] Backend: **Flask**. Decided 2026-12-14
 - [ ] **Docker: OrbStack ya Docker Desktop?** (recommendation: OrbStack, Mac pe halka)
 - [ ] **GitHub repo** abhi banana hai ya baad mein? (CI ke liye chahiye)
 - [x] Package manager: **npm** (workspaces). Decided 2026-12-14
