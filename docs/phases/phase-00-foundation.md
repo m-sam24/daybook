@@ -24,8 +24,7 @@ Is phase mein **koi business feature nahi** banega (no users, no reminders). Sir
 | Tool | Status | Action |
 |---|---|---|
 | git 2.39 | ✅ | – |
-| Node 24.3 / npm 11 | ✅ | – |
-| pnpm | ❌ | `corepack enable` (Node ke saath aata hai) |
+| Node 24.3 / npm 11 | ✅ | Package manager **npm** hi rahega (workspaces ke saath) |
 | Python 3.9.6 | ⚠️ purana | **uv** install karke Python 3.12 lenge (system Python ko chhedenge nahi) |
 | Docker | ❌ | **OrbStack** ya Docker Desktop install karna hoga |
 | Homebrew | ✅ | Upar wale tools isse install honge |
@@ -40,19 +39,18 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 ### 0.1 Prerequisites install
 - [ ] Docker: `brew install --cask orbstack` (halka aur fast) ya Docker Desktop
 - [ ] uv: `brew install uv`, phir `uv python install 3.12`
-- [ ] pnpm: `corepack enable && corepack prepare pnpm@latest --activate`
 - [ ] Mobile testing: phone pe **Expo Go** app, ya Xcode iOS Simulator / Android Studio emulator
 
-**Done:** `docker info`, `uv --version`, `pnpm --version` teeno chal rahe hon.
+**Done:** `docker info` aur `uv --version` dono chal rahe hon.
 
 ### 0.2 Repo + monorepo setup
 - [ ] `git init`, `.gitignore` (node, python, env, OS files), `.editorconfig`
-- [ ] Root `package.json` + `pnpm-workspace.yaml` (`web`, `mobile`, `packages/*`)
+- [ ] Root `package.json` with **npm workspaces** (`"workspaces": ["web", "mobile", "packages/*"]`)
 - [ ] Turborepo (`turbo.json`) for `dev`, `build`, `lint`, `test` across JS packages
 - [ ] `.nvmrc` (Node 24), `.python-version` (3.12)
 - [ ] Root `Makefile` with short commands: `make up`, `make dev`, `make test`, `make lint`
 
-**Done:** `pnpm install` root se chal jaye, first commit ho jaye.
+**Done:** `npm install` root se chal jaye, first commit ho jaye.
 
 ### 0.3 Infra: Docker Compose
 - [ ] `infra/docker-compose.yml`:
@@ -93,7 +91,7 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 ### 0.5 Shared package
 - [ ] `packages/shared` (TypeScript): API base URL config, `fetch` wrapper, `getHealth()`
 - [ ] **OpenAPI se types auto-generate** (`openapi-typescript`) taaki backend aur frontend ke types kabhi mismatch na hon
-- [ ] Script: `pnpm gen:api` → backend ka `/openapi.json` padh ke types bana de
+- [ ] Script: `npm run gen:api` → backend ka `/openapi.json` padh ke types bana de
 
 **Done:** web aur mobile dono `import { getHealth } from "@daybook/shared"` kar sakein.
 
@@ -103,7 +101,7 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 - [ ] Ek page `/` jo backend health dikhaye (green/red status)
 - [ ] `.env.local.example` with `NEXT_PUBLIC_API_URL`
 
-**Done:** `pnpm --filter web dev` → http://localhost:3000 pe "Backend: OK" dikhe.
+**Done:** `npm run dev -w web` → http://localhost:3000 pe "Backend: OK" dikhe.
 
 ### 0.7 Mobile skeleton (Expo)
 - [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`
@@ -157,7 +155,7 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
 - [ ] **Backend: FastAPI ya NestJS?** (plan FastAPI maan ke likha hai)
 - [ ] **Docker: OrbStack ya Docker Desktop?** (recommendation: OrbStack, Mac pe halka)
 - [ ] **GitHub repo** abhi banana hai ya baad mein? (CI ke liye chahiye)
-- [ ] Package manager **pnpm**: OK? (monorepo ke liye best)
+- [x] Package manager: **npm** (workspaces). Decided 2026-12-14
 
 ---
 
