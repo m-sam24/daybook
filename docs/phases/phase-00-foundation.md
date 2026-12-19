@@ -1,21 +1,21 @@
 # Phase 0: Foundation Setup
 
-> Status: **Planned** (2026-12-11)
+> Status: **Planned** (updated 2026-12-15)
 > Master plan: [../PLAN.md](../PLAN.md)
-> Decided: backend **Flask (Python)**, package manager **npm** (2026-12-14)
+> Decided: backend **Flask (Python)**, package manager **npm**, **one repository** with `backend/` and `frontend/`; **snake_case** in the backend, **camelCase** in the frontend
 
 ---
 
 ## Goal
 
-Ek aisa base jisme:
-- `docker compose up` se **Postgres + Redis** chal jaye
-- **Backend** (Flask) start ho aur `/health` pe DB + Redis dono "ok" bataye
-- **Web** (Next.js) aur **Mobile** (Expo) ka blank app chale aur backend ka `/health` call kar sake
-- **Har app independent:** `backend/`, `web/`, `mobile/` ke apne alag packages (`pyproject.toml` / `package.json`, apna `node_modules`). Ek app ka upgrade dusre ko na tode
-- Lint, format, tests aur CI shuru se set ho
+A working base in which:
+- `docker compose up` starts **PostgreSQL and Redis**
+- The **backend** (Flask) starts and `/health` reports both the database and Redis as "ok"
+- Blank **web** (Next.js) and **mobile** (Expo) apps start and can call the backend's `/health`
+- **One repository** (`daybook`) with `backend/` and `frontend/` (`web/` and `mobile/`). Each app has its own packages (`pyproject.toml` / `package.json`, its own `node_modules`), so upgrading one app never breaks another
+- Linting, formatting, tests and CI are in place from the start
 
-Is phase mein **koi business feature nahi** banega (no users, no reminders). Sirf base.
+This phase contains **no business features** (no users, no reminders). It is only the foundation.
 
 ---
 
@@ -24,67 +24,64 @@ Is phase mein **koi business feature nahi** banega (no users, no reminders). Sir
 | Tool | Status |
 |---|---|
 | git 2.39 | ✅ |
-| Node 24.3 / npm 11 | ✅ Package manager **npm** (har app ka alag) |
-| Python 3.12 (via **uv**) | ✅ System ka Python 3.9 nahi chheda |
+| Node 24.3 / npm 11 | ✅ Package manager: **npm** (separate per app) |
+| Python 3.12 (via **uv**) | ✅ System Python 3.9 left untouched |
 | Docker 29 + Compose v5 (via **OrbStack**) | ✅ |
-| Postgres / Redis | Local install nahi chahiye, Docker mein chalenge |
+| PostgreSQL / Redis | No local install needed; they run in Docker |
 | GitHub | ✅ github.com/m-sam24/daybook (public) |
 
 ---
 
 ## Tasks
 
-Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo neeche likha hai.
+Each task is small and can be verified on its own. Work through them in the order listed.
 
-### 0.1 Prerequisites install ✅
+### 0.1 Install prerequisites ✅
 - [x] Docker via **OrbStack**
-- [x] **uv** + Python 3.12
-- [ ] Mobile testing: phone pe **Expo Go** app, ya Xcode iOS Simulator / Android Studio emulator
+- [x] **uv** and Python 3.12
+- [ ] Mobile testing: **Expo Go** on a phone, or the Xcode iOS Simulator / Android Studio emulator
 
-### 0.2 Repo setup (independent apps)
-- [x] `git init`, `.gitignore`, GitHub remote
-- [ ] `.editorconfig`, `.nvmrc` (Node 24), `.python-version` (3.12)
-- [ ] **Root pe koi `package.json` nahi.** Har app apne folder mein self-contained:
-  ```
-  backend/   → pyproject.toml + uv.lock   (apna .venv)
-  web/       → package.json + package-lock.json   (apna node_modules)
-  mobile/    → package.json + package-lock.json   (apna node_modules)
-  ```
-- [ ] Root `Makefile` sirf shortcut ke liye (andar har folder mein jaake command chalata hai): `make up`, `make dev-backend`, `make dev-web`, `make dev-mobile`, `make test`, `make lint`
+### 0.2 Repository setup
+- [x] Repository `daybook` on GitHub (public), `.gitignore`, `CONTRIBUTING.md` (branch workflow and naming conventions)
+- [x] Layout: `backend/`, `frontend/web/`, `frontend/mobile/`, `infra/`, `docs/`
+- [ ] `.editorconfig` at the root
+- [ ] Backend: `backend/.python-version` (3.12); `backend/pyproject.toml` and `backend/uv.lock` (own `.venv`)
+- [ ] Frontend: `.nvmrc` (Node 24); **no `package.json` at the root**; `frontend/web/` and `frontend/mobile/` each have their own `package.json` and `package-lock.json`
+- [ ] Root `Makefile` (shortcuts only; each target runs inside the relevant folder): `make up`, `make down`, `make dev-backend`, `make worker`, `make dev-web`, `make dev-mobile`, `make gen-api`, `make test`, `make lint`
 
-**Kyun alag?** Har app apni speed se upgrade ho sakta hai (Expo ka React version Next.js se alag ho sakta hai), install/debug simple, aur kisi ek folder ko alag repo mein nikalna bhi aasaan.
+**Why independent apps in one repository?** One place for code, docs and issues, while each app keeps its own dependencies, so upgrading one never breaks another. Each app can still be built, tested and deployed on its own.
 
-**Done:** `cd web && npm install` aur `cd mobile && npm install` dono alag-alag chal jayein.
+**Done when:** `cd frontend/web && npm install` and `cd frontend/mobile && npm install` each work independently.
 
-### 0.3 Infra: Docker Compose
+### 0.3 Infrastructure: Docker Compose
 - [ ] `infra/docker-compose.yml`:
-  - `postgres` image **pgvector/pgvector:pg16** (pgvector pehle se, AI ke liye ready)
+  - `postgres` using the **pgvector/pgvector:pg16** image (pgvector preinstalled, ready for AI)
   - `redis:7`
-  - Named volumes (data restart pe safe rahe), healthchecks
+  - Named volumes (data survives restarts) and health checks
 - [ ] `infra/postgres/init.sql`: `CREATE EXTENSION IF NOT EXISTS vector;`
-- [ ] Root `.env.example` (DB URL, Redis URL, ports). Real `.env` git mein nahi jayega
+- [ ] `.env.example` at the repository root (database URL, Redis URL, ports). The real `.env` is never committed
 
-**Done:** `make up` → dono containers `healthy`, `psql` se connect karke `\dx` mein `vector` dikhe.
+**Done when:** `make up` → both containers are `healthy`, and `\dx` in `psql` lists `vector`.
 
 ### 0.4 Backend skeleton (Flask)
-- [ ] `backend/` mein uv project (`pyproject.toml`), Python 3.12
+- [ ] uv project (`pyproject.toml`) in `backend/`, Python 3.12
 - [ ] Dependencies:
   - **Flask 3**: web framework
-  - **flask-smorest**: Swagger docs (`/docs`) + `openapi.json` + request/response validation (marshmallow). Isi se web/mobile ke TypeScript types banenge
-  - **Flask-SQLAlchemy** (SQLAlchemy 2) + **psycopg** (Postgres driver)
-  - **Flask-Migrate** (Alembic): DB migrations
+  - **flask-smorest**: Swagger docs (`/docs`), `openapi.json`, and request/response validation (marshmallow). The frontend's TypeScript types are generated from this
+  - **Flask-SQLAlchemy** (SQLAlchemy 2) and **psycopg** (PostgreSQL driver)
+  - **Flask-Migrate** (Alembic): database migrations
   - **Flask-CORS**, **python-dotenv**, **redis**
-  - **gunicorn**: production server (baad mein deploy ke liye)
-- [ ] **App factory pattern** (`create_app()`) + **Blueprints** (har feature ka alag blueprint)
-- [ ] Folder layout (Phase 1 se features isme aayenge):
+  - **gunicorn**: production server (for deployment later)
+- [ ] **App factory pattern** (`create_app()`) and **blueprints** (one blueprint per feature)
+- [ ] Folder layout (features are added here from Phase 1 onward):
   ```
   backend/
   ├── app/
-  │   ├── __init__.py      # create_app(): config, extensions, blueprints register
-  │   ├── config.py        # env se settings (dev / test / prod)
+  │   ├── __init__.py      # create_app(): config, extensions, blueprint registration
+  │   ├── config.py        # settings from environment (dev / test / prod)
   │   ├── extensions.py    # db, migrate, cors, api (smorest) objects
-  │   ├── api/             # blueprints (abhi sirf health)
-  │   ├── services/        # business logic (baad mein AI tools yahin se banenge)
+  │   ├── api/             # blueprints (only health for now)
+  │   ├── services/        # business logic (later exposed as AI tools)
   │   ├── models/          # SQLAlchemy models
   │   ├── schemas/         # marshmallow request/response schemas
   │   └── workers/         # Celery tasks / scheduler (Phase 2)
@@ -92,99 +89,103 @@ Har task chhota hai aur alag se check ho sakta hai. Order wahi rakhna hai jo nee
   ├── tests/
   └── wsgi.py              # gunicorn entry point
   ```
-- [ ] `GET /health` → `{ status, db, redis, version }`
-- [ ] `flask db init` + ek empty baseline migration
-- [ ] CORS config (web localhost ke liye)
-- [ ] Port **8000** (Mac pe 5000 pe AirPlay Receiver chalta hai, isliye Flask ka default port avoid karenge)
+- [ ] `GET /api/v1/health` → `{ status, db, redis, version }`
+- [ ] `flask db init` and an empty baseline migration
+- [ ] CORS configuration (allow the local web origin)
+- [ ] Port **8000** (macOS uses port 5000 for AirPlay Receiver, so avoid Flask's default port)
 - [ ] Tooling: **ruff** (lint + format), **mypy** (types), **pytest** (Flask test client)
-- [ ] Ek test: `/health` 200 return kare
+- [ ] **camelCase at the API boundary:** a base marshmallow schema maps snake_case Python fields to camelCase JSON keys (`due_at` → `dueAt`), so the frontend only ever sees camelCase
+- [ ] One test: `/api/v1/health` returns 200
 
-**Done:** `make dev-backend` → http://localhost:8000/docs pe Swagger khule, `/health` mein `db: ok, redis: ok`, `pytest` pass.
+**Done when:** `make dev-backend` → Swagger opens at http://localhost:8000/docs, `/api/v1/health` reports `db: ok, redis: ok`, and `pytest` passes.
 
-### 0.5 API types (har app mein alag, backend se auto-generate)
-- [ ] Koi shared package nahi. Web aur mobile dono mein apna `src/api/` folder:
-  - `schema.d.ts`: backend ke `/openapi.json` se **auto-generated** types (`openapi-typescript`)
-  - `client.ts`: chhota `fetch` wrapper (base URL env se, token header)
-- [ ] Dono apps mein script: `npm run gen:api` (backend chalu ho to latest types kheench le)
-- [ ] Generated file commit hogi, taaki backend band ho tab bhi app build ho
+### 0.5 API types (generated from the backend, per app)
+- [ ] No shared package. Both web and mobile have their own `src/api/` folder:
+  - `schema.d.ts`: types **generated** from the backend's `/openapi.json` (`openapi-typescript`)
+  - `client.ts`: a small `fetch` wrapper (base URL from environment, auth header)
+- [ ] A script in both apps: `npm run gen:api` (pulls the latest types from a running backend)
+- [ ] The generated file is committed, so the apps build even when the backend is not running
 
-**Kyun aise?** Types ka "source of truth" backend hai, isliye web aur mobile mein mismatch nahi hoga, aur dono apps phir bhi poori tarah independent rahenge.
+**Why this approach?** The backend is the single source of truth for types, so web and mobile cannot drift out of sync, while both apps stay fully independent.
 
-**Done:** web aur mobile dono mein `npm run gen:api` se `getHealth()` typed ho.
+**Done when:** after `npm run gen:api`, `getHealth()` is fully typed in both web and mobile.
 
 ### 0.6 Web skeleton (Next.js)
-- [ ] `create-next-app` (App Router, TypeScript, Tailwind, ESLint) in `web/`
-- [ ] **shadcn/ui** setup (dashboard components ke liye)
-- [ ] Ek page `/` jo backend health dikhaye (green/red status)
+- [ ] `create-next-app` (App Router, TypeScript, Tailwind, ESLint) in `frontend/web/`
+- [ ] **shadcn/ui** setup (dashboard components)
+- [ ] A `/` page that shows backend health (green/red status)
 - [ ] `.env.local.example` with `NEXT_PUBLIC_API_URL`
 
-**Done:** `cd web && npm run dev` (ya `make dev-web`) → http://localhost:3000 pe "Backend: OK" dikhe.
+**Done when:** `make dev-web` → http://localhost:3000 shows "Backend: OK".
 
 ### 0.7 Mobile skeleton (Expo)
-- [ ] `create-expo-app` (TypeScript, Expo Router) in `mobile/`, default Metro config (koi monorepo jugaad nahi)
-- [ ] Ek screen jo backend health dikhaye
-- [ ] Note: phone pe `localhost` nahi chalega, laptop ka LAN IP use karna hai (env se)
+- [ ] `create-expo-app` (TypeScript, Expo Router) in `frontend/mobile/`, with the default Metro configuration
+- [ ] A screen that shows backend health
+- [ ] Note: `localhost` does not work from a phone; use the laptop's LAN IP (from environment)
 
-**Done:** Expo Go / simulator mein app khule aur "Backend: OK" dikhe.
+**Done when:** the app opens in Expo Go or a simulator and shows "Backend: OK".
 
 ### 0.8 Code quality
-- [ ] Har app ka apna lint config: web/mobile mein ESLint + Prettier, backend mein ruff
-- [ ] **pre-commit** framework (root pe ek `.pre-commit-config.yaml`, `uv tool install pre-commit`): har folder ke liye uska apna linter chalaye. Root pe `package.json` ki zarurat nahi
+- [ ] Each app has its own lint configuration: ESLint + Prettier for web and mobile, ruff for the backend
+- [ ] **pre-commit** framework (one `.pre-commit-config.yaml` at the root; install with `uv tool install pre-commit`) that runs each app's own linters on the files that changed
+- [ ] Naming rules enforced by linters: ruff `pep8-naming` (snake_case) in the backend, ESLint `@typescript-eslint/naming-convention` (camelCase) in the frontend
 - [ ] Commit message convention: Conventional Commits (`feat:`, `fix:`, `chore:`)
 
-**Done:** galat formatted file commit karne pe hook use rok de / fix kar de.
+**Done when:** committing a badly formatted file is blocked or auto-fixed by the hook.
 
 ### 0.9 CI (GitHub Actions)
-- [ ] **Alag workflow har app ka**, `paths:` filter ke saath (sirf web badla to sirf web ka CI chale):
-  - `backend.yml`: ruff, mypy, pytest (Postgres + Redis service containers)
+- [ ] **A separate workflow per app**, with `paths:` filters (a web-only change runs only the web pipeline):
+  - `backend.yml`: ruff, mypy, pytest (PostgreSQL + Redis service containers)
   - `web.yml`: lint, typecheck, build
   - `mobile.yml`: lint, typecheck
-- [ ] Push aur PR pe automatically chale
+- [ ] Runs automatically on push and on pull requests
 
-**Done:** GitHub pe push karte hi CI green ho.
+**Done when:** CI is green on GitHub after a push.
 
-### 0.10 Docs
-- [ ] README mein "Getting started": prerequisites → `make up` → `make dev`
-- [ ] `docs/DECISIONS.md`: tech choices aur unki wajah (ADR style, chhota)
+### 0.10 Documentation
+- [ ] "Getting started" in the README: `make up`, then `make dev-backend` / `make dev-web` / `make dev-mobile`
+- [ ] `docs/DECISIONS.md`: technology choices and the reasons for them (short, ADR style)
 
-**Done:** koi naya banda sirf README padh ke 15 min mein project chala le.
-
----
-
-## Phase 0 complete kab maana jayega
-
-1. Fresh clone → `make up`, phir `make dev-backend` / `make dev-web` / `make dev-mobile` → teeno chal jayein
-2. Web aur mobile dono pe "Backend: OK" (DB + Redis connected)
-3. `make test` aur `make lint` pass
-4. CI green (agar GitHub repo bana)
+**Done when:** a new developer can run the project within 15 minutes using only the READMEs.
 
 ---
 
-## Phase 0 mein kya nahi hoga
+## Definition of done for Phase 0
 
-- Auth, users, contacts, records (Phase 1)
-- Reminders / worker logic (Phase 2), sirf `workers/` folder ki jagah banegi
+1. Fresh clone → `make up`, then `make dev-backend` / `make dev-web` / `make dev-mobile` → all three run
+2. Web and mobile both show "Backend: OK" (database and Redis connected)
+3. `make test` and `make lint` pass
+4. CI is green
+
+---
+
+## Out of scope for Phase 0
+
+- Auth, organizations, users, contacts, records (Phase 1)
+- Reminder and worker logic (Phase 2); only the `workers/` folder is created
 - Push notifications, Firebase (Phase 4)
 - Deployment (Phase 9)
 
 ---
 
-## Decide karna hai (Phase 0 shuru karne se pehle)
+## Decisions
 
 - [x] Backend: **Flask**. Decided 2026-12-14
 - [x] Docker: **OrbStack**. Installed 2026-12-15
-- [x] GitHub repo: **public**, m-sam24/daybook. 2026-12-15
-- [x] Package manager: **npm**, **har app ke alag packages** (no workspaces). Decided 2026-12-15
+- [x] GitHub: **public** repository m-sam24/daybook. 2026-12-15
+- [x] Package manager: **npm**, with **separate packages per app** (no workspaces). Decided 2026-12-15
+- [x] Repository: **one** (`daybook`) with `backend/` and `frontend/`. Decided 2026-12-15
+- [x] Naming: **snake_case** in the backend, **camelCase** in the frontend; the API speaks camelCase JSON. Decided 2026-12-15
 
 ---
 
 ## Estimated effort
 
-| Task | Approx |
+| Task | Estimate |
 |---|---|
 | 0.1 Prerequisites | ✅ done |
-| 0.2–0.3 Repo + infra | 1 hr |
-| 0.4 Backend | 2 hr |
-| 0.5–0.7 API types, web, mobile | 2–3 hr |
-| 0.8–0.10 Quality, CI, docs | 1–2 hr |
-| **Total** | **~1 din** |
+| 0.2–0.3 Repository and infrastructure | 1 hour |
+| 0.4 Backend | 2 hours |
+| 0.5–0.7 API types, web, mobile | 2–3 hours |
+| 0.8–0.10 Quality, CI, docs | 1–2 hours |
+| **Total** | **~1 day** |

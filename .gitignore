@@ -27,5 +27,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Private planning notes (repo is public)
+
+# Private planning notes (repository is public)
 plans/
